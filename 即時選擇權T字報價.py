@@ -904,6 +904,14 @@ def build_report(gkey, grp, session, under, usrc, tab_id, tab_name, radius=1500)
     crows = {k: mk(calls, k, True)  for k in strikes if mk(calls, k, True)}
     prows = {k: mk(puts,  k, False) for k in strikes if mk(puts,  k, False)}
 
+    # 2026-12-09 使用者要求：表格列出「全部」履約價、表格內上下捲動（開頁自動捲到價平）。
+    # 只放寬畫面，所有判讀（牆、超額、莊家意圖、熱度色階的最大值）仍只用 ±radius 視窗，
+    # 深價外樂透票不會因此灌進分析。視窗內沿用上面那份（帶 add_excess 的標記）。
+    all_strikes = sorted(set(calls) | set(puts))
+    crows_all = {k: mk(calls, k, True)  for k in all_strikes if mk(calls, k, True)}
+    prows_all = {k: mk(puts,  k, False) for k in all_strikes if mk(puts,  k, False)}
+    crows_all.update(crows); prows_all.update(prows)
+
     add_excess(crows, under, True)
     add_excess(prows, under, False)
     zone = build_zone(crows, prows, under, oi, lo, hi)
@@ -927,6 +935,7 @@ def build_report(gkey, grp, session, under, usrc, tab_id, tab_name, radius=1500)
         "session": session, "root": root, "mon": mon, "yr": yr,
         "under": under, "usrc": usrc, "atm": atm, "fwd": fwd,
         "strikes": strikes, "crows": crows, "prows": prows,
+        "all_strikes": all_strikes, "crows_all": crows_all, "prows_all": prows_all,
         "oi": oi, "time": tstr, "stale": stale, "expiry": expiry,
         "vol": grp["vol"], "zone": zone, "mind": mind,
         "dbasis": dbasis, "dsyn": dsyn, "dtxf": dtxf,
@@ -1089,7 +1098,7 @@ def render_duokong():
 
 def heat(amt, mx, base):
     """金額格背景：熱度（資金強度），開 0.55 次方壓縮讓中小值也看得見。"""
-    t = (amt / mx) ** 0.55 if mx else 0
+    t = min(1.0, amt / mx) ** 0.55 if mx else 0
     r, g, b = base
     return f"rgb({int(255+(r-255)*t)},{int(255+(g-255)*t)},{int(255+(b-255)*t)})"
 
@@ -1381,7 +1390,7 @@ def render_panel(rep):
             return '<td class="amt oiamt"></td>'
         # 半透明上限 .6：實色深紅會把字吃掉
         base = CALL_BASE if cp == "C" else PUT_BASE
-        a = (am / oiamt_max[cp]) ** 0.55 * 0.6
+        a = min(1.0, am / oiamt_max[cp]) ** 0.55 * 0.6
         return (f'<td class="amt oiamt" style="background:rgba({base[0]},{base[1]},{base[2]},{a:.2f})">'
                 f'{wan_tail(am)}{oichg_span(cp, k)}</td>')
 
@@ -1404,8 +1413,9 @@ def render_panel(rep):
         def_txt = "防守：日盤收盤檔或台指期收盤缺，暫缺"
 
     trs = []
-    for k in rep["strikes"]:
-        c = crows.get(k); p = prows.get(k)
+    crows_all = rep.get("crows_all", crows); prows_all = rep.get("prows_all", prows)
+    for k in rep.get("all_strikes", rep["strikes"]):
+        c = crows_all.get(k); p = prows_all.get(k)
         atm_cls = " atm" if k == rep["atm"] else ""
         c_oiv = oi["C"].get(k) if oi else None
         p_oiv = oi["P"].get(k) if oi else None
@@ -1441,7 +1451,7 @@ def render_panel(rep):
         else:
             pc = (def_td("P", k) + '<td class="e"></td>'*3 + f'<td class="oi">{fmt(p_oiv) if p_oiv else ""}</td>'
                   + oiamt_td("P", k) + '<td class="e"></td>'*2)
-        trs.append(f'<tr class="drow{atm_cls}">{cc}<td class="strike">{k:,}</td>{pc}</tr>')
+        trs.append(f'<tr class="drow{atm_cls}" data-k="{k}">{cc}<td class="strike">{k:,}</td>{pc}</tr>')
     rows_html = "\n".join(trs)
 
     e = rep["expiry"]
@@ -1727,6 +1737,53 @@ DUOKONG_JS = """
 """.replace("__URL__", DUOKONG_URL)
 
 
+# 2026-12-09：表格框內上下捲動看全部履約價。
+# 記住「捲動框中線對到哪個履約價」（sessionStorage，每個分頁各一），
+# 60 秒自動重整、切分頁回來都捲回同一個履約價；沒紀錄就把價平置中。
+# 記履約價而不記 scrollTop：價平換了、列數變了也不會錯位。
+SCROLL_JS = """
+<script>
+(function(){
+  function key(p){ return 'txo_k_' + location.pathname + '_' + p.getAttribute('data-panel'); }
+  function rowAt(w){
+    var mid = w.getBoundingClientRect().top + w.clientHeight / 2, best = null;
+    w.querySelectorAll('tbody tr[data-k]').forEach(function(r){
+      var b = r.getBoundingClientRect();
+      if(b.top <= mid && b.bottom >= mid) best = r;
+    });
+    return best;
+  }
+  function center(p){
+    var w = p.querySelector('.tblwrap'); if(!w || !w.clientHeight) return;
+    var k = null; try { k = sessionStorage.getItem(key(p)); } catch(e){}
+    var r = (k && w.querySelector('tbody tr[data-k="' + k + '"]')) || w.querySelector('tbody tr.atm');
+    if(!r) return;
+    var off = r.getBoundingClientRect().top - w.getBoundingClientRect().top + w.scrollTop;
+    w.scrollTop = off - w.clientHeight / 2 + r.offsetHeight / 2;
+  }
+  var panels = [].slice.call(document.querySelectorAll('.panel'));
+  if(!panels.length) panels = [document.body];
+  panels.forEach(function(p){
+    var w = p.querySelector('.tblwrap'); if(!w) return;
+    if(!p.getAttribute('data-panel')) p.setAttribute('data-panel', 'one');
+    var t = null;
+    w.addEventListener('scroll', function(){
+      clearTimeout(t);
+      t = setTimeout(function(){
+        var r = rowAt(w);
+        if(r) try { sessionStorage.setItem(key(p), r.getAttribute('data-k')); } catch(e){}
+      }, 150);
+    }, {passive: true});
+  });
+  function centerVisible(){ panels.forEach(function(p){ if(p.offsetParent !== null) center(p); }); }
+  centerVisible();
+  document.querySelectorAll('.tab').forEach(function(b){
+    b.addEventListener('click', function(){ setTimeout(centerVisible, 0); });
+  });
+})();
+</script>
+"""
+
 TAB_JS = """
 <script>
 (function(){
@@ -1855,7 +1912,7 @@ h1{{font-size:20px;margin:0 0 4px;font-weight:700;letter-spacing:.3px}}
 .zt{{margin-left:auto;font-weight:600}}
 .zrow.thin .zm{{color:var(--muted);font-size:11.5px}}
 .zn{{color:var(--muted);font-size:10.5px;margin-top:7px;padding-top:7px;border-top:1px solid var(--hair)}}
-.tblwrap{{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}}
+.tblwrap{{overflow:auto;max-height:72vh;overscroll-behavior:contain;background:var(--panel);border:1px solid var(--line);border-radius:12px}}
 table{{border-collapse:collapse;width:100%;font-size:12.5px;min-width:960px}}
 /* 手機版：表格不再強制 960px 寬，字與間距縮小，少橫滑一點 */
 @media(max-width:640px){{
@@ -2009,7 +2066,7 @@ td.oiamt{{color:var(--ink)}}
   <b>限制</b>：OI 為期交所盤後公布，盤中沿用前一日；成交金額只知道成交，不知道那一口是新倉還是平倉，
   所以「築牆」是傾向推論而非事實。此表為 TAIFEX MIS 約每 5 秒的準即時報價，非逐筆。
 </div>
-</div>''' + TAB_JS + DELTA_JS + DUOKONG_JS
+</div>''' + TAB_JS + SCROLL_JS + DELTA_JS + DUOKONG_JS
 
 
 # ── 6. ntfy 推播 ─────────────────────────────────────────────────────────────
