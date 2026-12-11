@@ -1513,6 +1513,35 @@ def render_panel(rep):
         sum_row = (f'<tr class="drow sumrow">{ca}{cv}{cs}{co}{cd}{blank}<td class="strike">合計</td>'
                    f'{blank}{pd_}{po}{ps}{pv}{pa}</tr>')
 
+    # ── 頁面上頭：C、P 各自「未平倉金額」前七名的履約價＋防守（2026-12-11 使用者要求）
+    # 排名範圍是收盤檔裡全部履約價（不受表格視窗限制），金額＝OI × 收盤價 × 50。
+    def top7_html():
+        if not oi:
+            return ""
+        def side(cp):
+            ks = sorted((k for k in oi[cp] if oiamt_of(cp, k) > 0),
+                        key=lambda k: oiamt_of(cp, k), reverse=True)[:7]
+            rows = []
+            for i, k in enumerate(ks, 1):
+                px = oi.get(cp + "X", {}).get(k)
+                if dbasis is not None and px:
+                    d = k + px + dbasis if cp == "C" else k - px + dbasis
+                    dtxt = f"{d:,.0f}"
+                else:
+                    dtxt = "—"
+                # 價內部位的防守幾乎貼著期貨價（權利金≈內含價值），標出來免得誤當撐壓
+                itm = (k < rep["atm"]) if cp == "C" else (k > rep["atm"])
+                tag = '<span class="t7itm">價內</span>' if itm else ""
+                rows.append(f'<tr><td class="t7i">{i}</td><td class="t7k">{k:,}{tag}</td>'
+                            f'<td class="t7d">{dtxt}</td><td class="t7a">{wan_tail(oiamt_of(cp, k))}</td></tr>')
+            name = "CALL 買權" if cp == "C" else "PUT 賣權"
+            return (f'<div class="t7 t7-{cp.lower()}"><div class="t7h">{name}　未平倉金額前七名</div>'
+                    f'<table><thead><tr><th></th><th>履約價</th><th>防守</th><th>金額</th></tr></thead>'
+                    f'<tbody>{"".join(rows)}</tbody></table></div>')
+        return (f'<div class="top7">{side("C")}{side("P")}</div>'
+                f'<div class="basis">前七名依 {oi["date"]:%m/%d} 收盤未平倉金額（OI × 收盤價 × 50）排序；防守＝期貨點位、日盤收盤，一天一換。標「價內」的防守幾乎貼著期貨價，不當撐壓看。</div>')
+    top7 = top7_html()
+
     trs = []
     crows_all = rep.get("crows_all", crows); prows_all = rep.get("prows_all", prows)
     for k in rep.get("all_strikes", rep["strikes"]):
@@ -1603,6 +1632,7 @@ def render_panel(rep):
 
     return f'''<section class="panel" data-panel="{tid}">
 <div class="sub sub-tab">{exp_txt}　·　{time_txt}　·　本到期別成交 {rep["vol"]:,} 口</div>
+{top7}
 <div class="kpis">
   <div class="kpi call"><div class="l">CALL 成交量</div><div class="v">{c_vol:,}<small> 口</small></div></div>
   <div class="kpi put"><div class="l">PUT 成交量</div><div class="v">{p_vol:,}<small> 口</small></div></div>
@@ -2050,6 +2080,9 @@ table{{border-collapse:collapse;width:100%;font-size:12.5px;min-width:960px}}
 thead th{{position:sticky;top:0;background:var(--panel);color:var(--muted);font-weight:600;
   font-size:10.5px;letter-spacing:.3px;padding:8px 7px;border-bottom:2px solid var(--line)}}
 .grp-c{{color:var(--call)}} .grp-p{{color:var(--put)}}
+/* 每個買權欄標 C、賣權欄標 P：手機橫拉時看不到最外側的 CALL/PUT 字樣，靠這個分辨是哪一邊 */
+thead th.grp-c::before,thead th.grp-p::before{{display:block;font-size:10px;font-weight:800;letter-spacing:0;margin-bottom:1px}}
+thead th.grp-c::before{{content:"C"}} thead th.grp-p::before{{content:"P"}}
 .drow td{{padding:4px 7px;border-bottom:1px solid var(--hair);text-align:right;white-space:nowrap}}
 .strike{{text-align:center!important;font-weight:700;background:var(--bg);
   border-left:1px solid var(--line);border-right:1px solid var(--line)}}
@@ -2078,6 +2111,18 @@ tfoot .sumrow td{{position:sticky;bottom:0;background:var(--panel);border-top:2p
 .note{{color:var(--muted);font-size:11.5px;line-height:1.75;margin-top:16px}}
 /* 合成期貨、ΔOI 的口徑說明 */
 .basis{{color:var(--muted);font-size:11.5px;line-height:1.7;margin:0 2px 8px}}
+/* 上頭的 C／P 未平倉金額前七名＋防守 */
+.top7{{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 6px}}
+.t7{{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}}
+.t7h{{font-size:12px;font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line)}}
+.t7-c .t7h{{color:var(--call)}} .t7-p .t7h{{color:var(--put)}}
+.t7 table{{min-width:0;width:100%;font-size:12.5px}}
+.t7 th{{position:static;font-size:10.5px;padding:4px 6px;text-align:right;border-bottom:1px solid var(--hair)}}
+.t7 td{{padding:3px 6px;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}}
+.t7 .t7i{{color:var(--muted);text-align:center;width:1.5em}} .t7 .t7k{{font-weight:700}}
+.t7itm{{font-size:9.5px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 3px;margin-left:4px;vertical-align:1px}}
+.t7-c .t7d{{color:var(--call);font-weight:700}} .t7-p .t7d{{color:var(--put);font-weight:700}}
+@media (max-width:620px){{.top7{{grid-template-columns:1fr}}}}
 .basis b{{color:var(--ink)}}
 .doi small{{display:block;font-size:9.5px;color:var(--muted);line-height:1.25}}
 .thsm{{display:block;font-size:9px;font-weight:500;opacity:.8}}
