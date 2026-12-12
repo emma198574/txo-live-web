@@ -1,0 +1,282 @@
+<meta charset="utf-8">
+<title>台指攻防地圖</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Noto+Sans+TC:wght@400;500;700&amp;family=Noto+Serif+TC:wght@600;700&amp;display=swap">
+<style>
+:root{
+  --ground:#F1F2EF; --surface:#FBFBF9; --surface-2:#EDEEEA; --line:#D9DBD4; --line-soft:#E4E6E0;
+  --ink:#161A1B; --ink-2:#40484A; --ink-3:#6E7674;
+  --call:#C0392F; --put:#0E8A5F; --mark:#2E3A3C; --amber:#9A6B10; --amber-soft:#F0E4CB;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#101312; --surface:#181C1B; --surface-2:#202523; --line:#2C3331; --line-soft:#242A28;
+    --ink:#E8EAE6; --ink-2:#AEB6B3; --ink-3:#7E8785;
+    --call:#E4685E; --put:#2FA87E; --mark:#C3CCC9; --amber:#D2A03F; --amber-soft:#33290F;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#101312; --surface:#181C1B; --surface-2:#202523; --line:#2C3331; --line-soft:#242A28;
+  --ink:#E8EAE6; --ink-2:#AEB6B3; --ink-3:#7E8785;
+  --call:#E4685E; --put:#2FA87E; --mark:#C3CCC9; --amber:#D2A03F; --amber-soft:#33290F;
+}
+*{box-sizing:border-box}
+body{background:var(--ground); color:var(--ink); margin:0; font-size:15px; line-height:1.72;
+     font-family:"Noto Sans TC","PingFang TC","Hiragino Sans TC",system-ui,sans-serif;
+     -webkit-font-smoothing:antialiased}
+.wrap{max-width:860px; margin:0 auto; padding:34px 20px 76px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace; font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"Noto Serif TC",Georgia,"Songti TC",serif; text-wrap:balance; margin:0}
+header{border-bottom:1px solid var(--line); padding-bottom:22px}
+.eyebrow{font-size:11.5px; letter-spacing:.22em; color:var(--ink-3); margin-bottom:10px}
+h1{font-size:31px; font-weight:700; line-height:1.28; letter-spacing:-.01em}
+.dek{color:var(--ink-2); font-size:14.5px; margin-top:10px; max-width:60ch}
+.stamp{margin-top:14px; font-size:12px; color:var(--ink-3); display:flex; flex-wrap:wrap; gap:6px 16px}
+.kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--line);
+      border:1px solid var(--line); margin:26px 0 8px}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--surface); padding:13px 14px 15px}
+.kpi .lb{font-size:11px; color:var(--ink-3); letter-spacing:.05em}
+.kpi .vl{font-size:22px; font-weight:600; margin-top:3px; letter-spacing:-.01em}
+.kpi .sub{font-size:11.5px; color:var(--ink-3); margin-top:1px}
+.dn{color:var(--call)} .up{color:var(--put)}
+section{margin-top:44px}
+.sec-h{display:flex; align-items:baseline; gap:12px; border-bottom:1px solid var(--line);
+       padding-bottom:9px; margin-bottom:20px}
+.sec-h h2{font-size:19px; font-weight:600}
+.sec-h .n{font-size:11.5px; color:var(--ink-3); letter-spacing:.05em; margin-left:auto}
+p{margin:0 0 14px}
+.notes{display:grid; gap:14px}
+.note{background:var(--surface); border:1px solid var(--line); padding:16px 18px 15px}
+.note h3{font-size:15.5px; font-weight:600; margin-bottom:6px}
+.note p{font-size:14px; color:var(--ink-2); margin:0}
+.note .ev{margin-top:10px; padding-top:9px; border-top:1px dashed var(--line);
+          font-size:12px; color:var(--ink-3)}
+.pain{width:100%; height:auto; display:block; margin-top:8px}
+.pain .pp{fill:var(--put); opacity:.32}
+.pain .pc{fill:var(--call); opacity:.32}
+.pain .ptot{fill:none; stroke:var(--ink-2); stroke-width:1.6}
+.pain .pnear{fill:none; stroke:var(--amber); stroke-width:1.6; stroke-dasharray:5 4}
+.pain .pg{stroke:var(--line-soft); stroke-width:1}
+.pain .pa{stroke:var(--line); stroke-width:1}
+.pain .pt{fill:var(--ink-3); font-size:11px; font-family:"IBM Plex Mono",ui-monospace,monospace}
+.pain .pl{fill:var(--ink); font-size:11.5px; font-weight:500}
+.pain .pnow{stroke:var(--mark); stroke-width:1.2; stroke-dasharray:3 3}
+.pain .pmn{fill:var(--surface); stroke:var(--ink); stroke-width:1.6}
+.pain .ph{fill:transparent}
+.pain .ph:hover{fill:var(--ink); fill-opacity:.05}
+.lg i.dash{background:none; border-top:2px dashed var(--amber); height:0; vertical-align:middle}
+.pcells{display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:var(--line); border:1px solid var(--line); margin-top:12px}
+.pcell{background:var(--surface); padding:8px 10px; text-align:center}
+.pcell.cur{background:var(--surface-2)}
+.pcell .lb{font-size:11.5px; color:var(--ink-3)}
+.pcell .vl{font-size:15px; font-weight:600}
+.pcell .sub{font-size:11.5px; color:var(--ink-3)}
+@media (max-width:560px){.pcells{grid-template-columns:repeat(3,1fr)}}
+.brks{display:grid; gap:14px}
+.brk{background:var(--surface); border:1px solid var(--line); padding:14px 14px 12px}
+.brk h3{font-size:15px; font-weight:600; margin-bottom:10px}
+.brk .sub{display:block; font-size:11px; color:var(--ink-3); font-weight:400}
+.brk h3 .sub{display:inline; margin-left:6px}
+.btb{width:100%; border-collapse:collapse; font-size:13px}
+.btb th{font-size:11.5px; font-weight:500; color:var(--ink-3); text-align:right; padding:4px 6px 6px; border-bottom:1px solid var(--line)}
+.btb td{text-align:right; padding:6px 6px; border-bottom:1px solid var(--line-soft); vertical-align:top}
+.btb th:first-child, .btb td:first-child{text-align:left}
+.btb .up{color:var(--call)} .btb .dn{color:var(--put)}
+.btag{display:inline-block; font-size:10.5px; padding:0 5px; margin:3px 4px 0 0; background:var(--amber-soft); color:var(--amber); border-radius:2px}
+.btb td.obs{text-align:left; width:52%}
+.btb th.obs-h{text-align:left}
+.ob{display:grid; grid-template-columns:48px minmax(60px,1fr) 150px; align-items:center; gap:6px; margin:1px 0 3px}
+.ob .ol{font-size:11px; color:var(--ink-3)}
+.otrack{display:flex; height:10px; background:var(--line-soft)}
+.otrack i, .olg i{display:block; height:100%}
+.o-old{background:var(--mark); opacity:.75}
+.o-new{background:var(--amber); opacity:.55}
+.o-cut{border:1px dashed var(--ink-3); box-sizing:border-box}
+.ob .ot{font-size:11.5px; color:var(--ink-2); white-space:nowrap}
+.ob .ot b{color:var(--amber); font-weight:600}
+.olg{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:11.5px; color:var(--ink-3); margin:0 0 8px}
+.olg i{display:inline-block; width:16px; height:8px; margin-right:5px; vertical-align:-1px}
+@media (max-width:560px){.ob{grid-template-columns:44px minmax(40px,1fr)} .ob .ot{grid-column:2; white-space:normal}}
+.pm{display:flex; flex-direction:column; align-items:flex-end; gap:2px}
+.pm b{font-weight:600}
+.pbar{display:flex; justify-content:flex-end; width:90px; height:6px; background:var(--line-soft)}
+.pbar i{display:block; height:100%}
+.pbar .pdn{background:var(--put); opacity:.7}
+.pbar .pup{background:var(--call); opacity:.7}
+.pw{font-size:11px; color:var(--ink-3); white-space:nowrap}
+.brk .lean{font-size:12.5px; color:var(--ink-2); margin:10px 0 4px}
+.brk .bnote{font-size:11.5px; color:var(--ink-3); margin:6px 0 0}
+@media (max-width:560px){.btb{font-size:12px} .btb th, .btb td{padding:5px 3px}}
+.ladder-box{background:var(--surface); border:1px solid var(--line); padding:18px 14px 14px; overflow-x:auto}
+.lg{display:flex; gap:20px; flex-wrap:wrap; font-size:11.5px; color:var(--ink-3); margin-bottom:14px; padding:0 6px}
+.lg i{display:inline-block; width:22px; height:8px; vertical-align:-1px; margin-right:6px}
+.ladder{min-width:520px; display:grid; grid-template-columns:1fr 118px 1fr; row-gap:2px; align-items:center}
+.bar-l,.bar-r{display:flex; align-items:center; gap:7px; height:15px}
+.bar-l{justify-content:flex-end}
+.bar-r{justify-content:flex-start}
+.b{height:11px; background:var(--call)}
+.bar-r .b{background:var(--put)}
+.bn{font-size:11px; color:var(--ink-3)}
+.k{text-align:center; font-size:12.5px; font-weight:500; color:var(--ink-2)}
+.k b{color:var(--ink); font-weight:600}
+.k .fx{display:block; font-size:10.5px; color:var(--ink-3); font-weight:400; margin-top:-3px}
+.row{display:contents}
+.mk{grid-column:1/-1; display:flex; align-items:center; gap:9px; margin:4px 0; font-size:11.5px; color:var(--mark)}
+.mk::before,.mk::after{content:""; flex:1; height:1px; background:var(--line)}
+.mk span{white-space:nowrap}
+.mk.now{color:var(--amber); font-weight:500}
+.mk.now::before,.mk.now::after{background:var(--amber); opacity:.45}
+.zone{grid-column:1/-1; background:var(--amber-soft); border-left:2px solid var(--amber);
+      padding:9px 12px; margin:6px 0; font-size:12.5px; color:var(--ink-2)}
+.zone b{color:var(--ink); font-weight:600}
+.basis{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:16px; padding:12px 14px;
+       background:var(--surface-2); border:1px solid var(--line-soft); font-size:12.5px; color:var(--ink-2)}
+.basis input[type=range]{flex:1; min-width:150px; accent-color:var(--mark)}
+.basis output{font-weight:600; color:var(--ink); min-width:52px}
+.plays{display:grid; gap:16px}
+.play{background:var(--surface); border:1px solid var(--line); border-top:3px solid var(--mark); padding:17px 18px 16px}
+.play.bear{border-top-color:var(--call)}
+.play.bull{border-top-color:var(--put)}
+.play-h{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:4px}
+.play-h h3{font-size:16.5px; font-weight:600}
+.tag{font-size:10.5px; letter-spacing:.1em; padding:2px 7px; border:1px solid var(--line); color:var(--ink-3)}
+.play > p{font-size:14px; color:var(--ink-2); margin:6px 0 13px}
+.rows{display:grid; grid-template-columns:auto 1fr; gap:7px 14px; font-size:13.5px; align-items:baseline}
+.rows dt{font-size:11px; letter-spacing:.09em; color:var(--ink-3); padding-top:2px; white-space:nowrap}
+.rows dd{margin:0; color:var(--ink-2)}
+.rows dd .mono{color:var(--ink); font-weight:500}
+.evid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px}
+@media (max-width:700px){.evid{grid-template-columns:1fr}}
+.ev-c{background:var(--surface); border:1px solid var(--line); padding:15px 16px}
+.ev-c h3{font-size:13px; font-weight:600; letter-spacing:.04em; margin-bottom:9px;
+         padding-bottom:7px; border-bottom:1px solid var(--line-soft)}
+.ev-c.untested h3{color:var(--amber)}
+.ev-c.dead h3{color:var(--ink-3)}
+.ev-c ul{margin:0; padding-left:16px; font-size:12.5px; color:var(--ink-2); line-height:1.62}
+.ev-c li{margin-bottom:6px}
+.ev-c.dead ul{color:var(--ink-3)}
+.warn{margin-top:26px; background:var(--amber-soft); border:1px solid var(--amber); padding:16px 18px}
+.warn h3{font-size:14.5px; font-weight:600; margin-bottom:8px; color:var(--ink)}
+.warn ul{margin:0; padding-left:17px; font-size:13px; color:var(--ink-2)}
+.warn li{margin-bottom:5px}
+footer{margin-top:40px; padding-top:16px; border-top:1px solid var(--line); font-size:11.5px; color:var(--ink-3)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+<div class="wrap">
+<header>
+  <div class="eyebrow">2026 / 12 / 11 日盤　←　12/10 收盤 OI ＋ 整夜夜盤</div>
+  <h1>台指攻防地圖</h1>
+  <p class="dek"><strong>最後一份收盤 OI ＋ 整夜跑完的夜盤高低</strong> ＋ 波段黃金切割，統一換到<strong>期指口徑</strong>比對。夜盤高低是開盤前唯一新增的實際成交價。價位是硬的（OI 真的堆在那），方向是軟的。</p>
+  <div class="stamp mono"><span>OI：期交所 2026/12/10 收盤檔</span><span>夜盤 12/10 15:00 – 12/11 05:00（期交所盤後檔・整夜完整）　日盤即時 13:45</span><span>產出：2026/12/11 19:47</span></div>
+</header>
+
+<div class="kpis"><div class="kpi"><div class="lb">台指期 12 現在 13:45</div><div class="vl mono dn">36,554</div><div class="sub mono dn">較 12/10 收 -2,376　量 142,101 口</div></div><div class="kpi"><div class="lb">夜盤整夜區間</div><div class="vl mono ">1,783 點</div><div class="sub mono ">高 39,433／低 37,650　收 37,695</div></div><div class="kpi"><div class="lb">加權指數 13:33</div><div class="vl mono ">36,814.39</div><div class="sub mono dn">-2,065.73</div></div><div class="kpi"><div class="lb">台指期 12 12/10 收</div><div class="vl mono ">38,930</div><div class="sub mono up">+297　量 61,374 口</div></div><div class="kpi"><div class="lb">期現價差</div><div class="vl mono ">-260</div><div class="sub mono ">即時（13:45）　牆換到期指口徑用</div></div><div class="kpi"><div class="lb">12/11 Max Pain</div><div class="vl mono ">38,150</div><div class="sub mono ">期指 37,890（未檢定）</div></div><div class="kpi"><div class="lb">外資期貨未平倉</div><div class="vl mono dn">-100,001</div><div class="sub mono dn">今日淨空再增 2,538 口</div></div></div>
+
+<section>
+  <div class="sec-h"><h2>今天發生了什麼</h2><span class="n mono">事實層</span></div>
+  <!-- NARRATIVE:START -->
+  <div class="notes"><div class="note"><h3>夜盤整夜 1,783 點區間，收在低檔</h3><p>12/10 15:00 → 12/11 05:00：開 39,017、高 39,433、低 37,650、收 37,695，量 55,421 口（日盤的 90%）。夜盤收比 12/10 日盤收 -1,235 點——這是開盤前唯一新增的實際成交價，下面的箱子就是用它的高低畫的。</p><div class="ev mono">來源：期交所盤後檔・整夜完整　TXO C 17,435/P 17,689　TXX C 285/P 196</div></div><div class="note"><h3>12/10 日盤：收在全日低檔</h3><p>開 39,638，高 39,736、低 38,668、收 38,930，量 61,374 口。收盤價落在當日區間的 25% 位置。</p><div class="ev mono">近月合約 202612　期現價差 -260 點（即時（13:45））</div></div><div class="note"><h3>12/11 這個到期別，58% 的 OI 是 12/10 當天現建的</h3><p>這種合約上的「當日 +N」沒有辨識力，<strong>只能看絕對厚度</strong>。真正的存量結構在 12/16。</p><div class="ev mono">12/11 C 72,031 P 28,331　｜　12/16 C 55,953 P 43,205</div></div><div class="note"><h3>外資 12/10 做了什麼</h3><p>台指期未平倉淨額 -100,001 口，當日交易淨額 -2,540 口。選擇權端買權未平倉淨額 +13,866 口、賣權 +1,327 口。這是部位事實，不是方向預測——賣買權也可能是持股的 covered call。</p><div class="ev mono">投信期貨淨額 +99,181 口（結構性，日日不動）　自營 -2,287 口</div></div></div>
+  <!-- NARRATIVE:END -->
+</section>
+
+<section>
+  <div class="sec-h"><h2>籌碼階梯</h2><span class="n mono">履約價 + 價差 → 期指口徑</span></div>
+  <div class="ladder-box">
+    <div class="lg"><span><i style="background:var(--call)"></i>買權 OI</span>
+      <span><i style="background:var(--put)"></i>賣權 OI</span>
+      <span>12/11 ＋ 12/16 到期別加總，2026/12/10 收盤</span></div>
+    <div class="ladder"><div class="mk"><span>黃金延伸 161.8% 47,382</span></div><div class="mk"><span>黃金延伸 138.2% 45,551</span></div><div class="mk"><span>黃金延伸 127.2% 44,697</span></div><div class="mk"><span>黃金切割 23.6% 40,756</span></div><div class="mk"><span>12/10 日盤高 39,736</span></div><div class="mk"><span>黃金切割 38.2% 39,623</span></div><div class="mk"><span>夜盤高 39,433</span></div><div class="mk"><span>12/10 日盤收 38,930　｜　跳空缺口上緣（12/10 收）38,930</span></div><div class="mk"><span>12/16 Max Pain 38,740　｜　黃金切割 50.0% 38,708</span></div><div class="mk"><span>12/10 日盤低 38,668</span></div><div class="row" title="履約 38,600　買權 765 口（12/11 256／12/16 509）　賣權 620 口（12/11 498／12/16 122）"><div class="bar-l"><span class="bn mono">765</span><span class="b" style="width:10.62%"></span></div><div class="k mono"><b>38,600</b><span class="fx" data-k="38600">期指 38,340</span></div><div class="bar-r"><span class="b" style="width:8.61%"></span><span class="bn mono">620</span></div></div><div class="row" title="履約 38,500　買權 368 口（12/11 215／12/16 153）　賣權 1,655 口（12/11 856／12/16 799）"><div class="bar-l"><span class="bn mono">368</span><span class="b" style="width:5.11%"></span></div><div class="k mono"><b>38,500</b><span class="fx" data-k="38500">期指 38,240</span></div><div class="bar-r"><span class="b" style="width:22.97%"></span><span class="bn mono">1,655</span></div></div><div class="row" title="履約 38,400　買權 66 口（12/11 53／12/16 13）　賣權 392 口（12/11 287／12/16 105）"><div class="bar-l"><span class="bn mono">66</span><span class="b" style="width:0.92%"></span></div><div class="k mono"><b>38,400</b><span class="fx" data-k="38400">期指 38,140</span></div><div class="bar-r"><span class="b" style="width:5.44%"></span><span class="bn mono">392</span></div></div><div class="row" title="履約 38,300　買權 166 口（12/11 144／12/16 22）　賣權 326 口（12/11 242／12/16 84）"><div class="bar-l"><span class="bn mono">166</span><span class="b" style="width:2.30%"></span></div><div class="k mono"><b>38,300</b><span class="fx" data-k="38300">期指 38,040</span></div><div class="bar-r"><span class="b" style="width:4.53%"></span><span class="bn mono">326</span></div></div><div class="mk"><span>合併 Max Pain 38,040</span></div><div class="row" title="履約 38,200　買權 4,169 口（12/11 2,860／12/16 1,309）　賣權 496 口（12/11 400／12/16 96）"><div class="bar-l"><span class="bn mono">4,169</span><span class="b" style="width:57.87%"></span></div><div class="k mono"><b>38,200</b><span class="fx" data-k="38200">期指 37,940</span></div><div class="bar-r"><span class="b" style="width:6.89%"></span><span class="bn mono">496</span></div></div><div class="mk"><span>12/11 Max Pain 37,890</span></div><div class="row" title="履約 38,100　買權 3,663 口（12/11 3,606／12/16 57）　賣權 350 口（12/11 262／12/16 88）"><div class="bar-l"><span class="bn mono">3,663</span><span class="b" style="width:50.85%"></span></div><div class="k mono"><b>38,100</b><span class="fx" data-k="38100">期指 37,840</span></div><div class="bar-r"><span class="b" style="width:4.86%"></span><span class="bn mono">350</span></div></div><div class="zone"><b>共振・厚牆</b><br><span class="mono">黃金切割 61.8% <b>37,792</b> × 38,000 買權牆 <b>37,740</b>（4,266 口）　相差 52 點</span></div><div class="row" title="履約 38,000　買權 4,266 口（12/11 738／12/16 3,528）　賣權 2,991 口（12/11 1,386／12/16 1,605）"><div class="bar-l"><span class="bn mono">4,266</span><span class="b" style="width:59.22%"></span></div><div class="k mono"><b>38,000</b><span class="fx" data-k="38000">期指 37,740</span></div><div class="bar-r"><span class="b" style="width:41.52%"></span><span class="bn mono">2,991</span></div></div><div class="mk"><span>夜盤收 37,695　｜　夜盤低 37,650</span></div><div class="row" title="履約 37,900　買權 7,204 口（12/11 3,601／12/16 3,603）　賣權 362 口（12/11 197／12/16 165）"><div class="bar-l"><span class="bn mono">7,204</span><span class="b" style="width:100.00%"></span></div><div class="k mono"><b>37,900</b><span class="fx" data-k="37900">期指 37,640</span></div><div class="bar-r"><span class="b" style="width:5.02%"></span><span class="bn mono">362</span></div></div><div class="row" title="履約 37,800　買權 65 口（12/11 51／12/16 14）　賣權 579 口（12/11 461／12/16 118）"><div class="bar-l"><span class="bn mono">65</span><span class="b" style="width:0.90%"></span></div><div class="k mono"><b>37,800</b><span class="fx" data-k="37800">期指 37,540</span></div><div class="bar-r"><span class="b" style="width:8.04%"></span><span class="bn mono">579</span></div></div><div class="mk"><span>跳空缺口下緣（今日開盤）37,500</span></div><div class="row" title="履約 37,700　買權 27 口（12/11 11／12/16 16）　賣權 411 口（12/11 308／12/16 103）"><div class="bar-l"><span class="bn mono">27</span><span class="b" style="width:0.37%"></span></div><div class="k mono"><b>37,700</b><span class="fx" data-k="37700">期指 37,440</span></div><div class="bar-r"><span class="b" style="width:5.71%"></span><span class="bn mono">411</span></div></div><div class="row" title="履約 37,600　買權 15 口（12/11 7／12/16 8）　賣權 443 口（12/11 215／12/16 228）"><div class="bar-l"><span class="bn mono">15</span><span class="b" style="width:0.21%"></span></div><div class="k mono"><b>37,600</b><span class="fx" data-k="37600">期指 37,340</span></div><div class="bar-r"><span class="b" style="width:6.15%"></span><span class="bn mono">443</span></div></div><div class="row" title="履約 37,500　買權 227 口（12/11 20／12/16 207）　賣權 1,074 口（12/11 729／12/16 345）"><div class="bar-l"><span class="bn mono">227</span><span class="b" style="width:3.15%"></span></div><div class="k mono"><b>37,500</b><span class="fx" data-k="37500">期指 37,240</span></div><div class="bar-r"><span class="b" style="width:14.91%"></span><span class="bn mono">1,074</span></div></div><div class="row" title="履約 37,400　買權 14 口（12/11 1／12/16 13）　賣權 460 口（12/11 365／12/16 95）"><div class="bar-l"><span class="bn mono">14</span><span class="b" style="width:0.19%"></span></div><div class="k mono"><b>37,400</b><span class="fx" data-k="37400">期指 37,140</span></div><div class="bar-r"><span class="b" style="width:6.39%"></span><span class="bn mono">460</span></div></div><div class="row" title="履約 37,300　買權 9 口（12/11 3／12/16 6）　賣權 310 口（12/11 225／12/16 85）"><div class="bar-l"><span class="bn mono">9</span><span class="b" style="width:0.12%"></span></div><div class="k mono"><b>37,300</b><span class="fx" data-k="37300">期指 37,040</span></div><div class="bar-r"><span class="b" style="width:4.30%"></span><span class="bn mono">310</span></div></div><div class="row" title="履約 37,200　買權 12 口（12/11 2／12/16 10）　賣權 288 口（12/11 198／12/16 90）"><div class="bar-l"><span class="bn mono">12</span><span class="b" style="width:0.17%"></span></div><div class="k mono"><b>37,200</b><span class="fx" data-k="37200">期指 36,940</span></div><div class="bar-r"><span class="b" style="width:4.00%"></span><span class="bn mono">288</span></div></div><div class="row" title="履約 37,100　買權 15 口（12/11 4／12/16 11）　賣權 609 口（12/11 356／12/16 253）"><div class="bar-l"><span class="bn mono">15</span><span class="b" style="width:0.21%"></span></div><div class="k mono"><b>37,100</b><span class="fx" data-k="37100">期指 36,840</span></div><div class="bar-r"><span class="b" style="width:8.45%"></span><span class="bn mono">609</span></div></div><div class="row" title="履約 37,000　買權 164 口（12/11 14／12/16 150）　賣權 3,345 口（12/11 2,086／12/16 1,259）"><div class="bar-l"><span class="bn mono">164</span><span class="b" style="width:2.28%"></span></div><div class="k mono"><b>37,000</b><span class="fx" data-k="37000">期指 36,740</span></div><div class="bar-r"><span class="b" style="width:46.43%"></span><span class="bn mono">3,345</span></div></div><div class="row" title="履約 36,900　買權 5 口（12/11 0／12/16 5）　賣權 347 口（12/11 286／12/16 61）"><div class="bar-l"><span class="bn mono">5</span><span class="b" style="width:0.07%"></span></div><div class="k mono"><b>36,900</b><span class="fx" data-k="36900">期指 36,640</span></div><div class="bar-r"><span class="b" style="width:4.82%"></span><span class="bn mono">347</span></div></div><div class="mk now"><span>▸ 現在 36,554　13:45</span></div><div class="row" title="履約 36,800　買權 18 口（12/11 0／12/16 18）　賣權 967 口（12/11 695／12/16 272）"><div class="bar-l"><span class="bn mono">18</span><span class="b" style="width:0.25%"></span></div><div class="k mono"><b>36,800</b><span class="fx" data-k="36800">期指 36,540</span></div><div class="bar-r"><span class="b" style="width:13.42%"></span><span class="bn mono">967</span></div></div><div class="zone"><b>共振・厚牆</b><br><span class="mono">黃金切割 78.6% <b>36,488</b> × 36,800 賣權牆 <b>36,540</b>（967 口）　相差 52 點</span></div><div class="row" title="履約 36,700　買權 13 口（12/11 0／12/16 13）　賣權 397 口（12/11 254／12/16 143）"><div class="bar-l"><span class="bn mono">13</span><span class="b" style="width:0.18%"></span></div><div class="k mono"><b>36,700</b><span class="fx" data-k="36700">期指 36,440</span></div><div class="bar-r"><span class="b" style="width:5.51%"></span><span class="bn mono">397</span></div></div><div class="row" title="履約 36,600　買權 11 口（12/11 1／12/16 10）　賣權 542 口（12/11 382／12/16 160）"><div class="bar-l"><span class="bn mono">11</span><span class="b" style="width:0.15%"></span></div><div class="k mono"><b>36,600</b><span class="fx" data-k="36600">期指 36,340</span></div><div class="bar-r"><span class="b" style="width:7.52%"></span><span class="bn mono">542</span></div></div><div class="row" title="履約 36,500　買權 25 口（12/11 2／12/16 23）　賣權 1,584 口（12/11 1,016／12/16 568）"><div class="bar-l"><span class="bn mono">25</span><span class="b" style="width:0.35%"></span></div><div class="k mono"><b>36,500</b><span class="fx" data-k="36500">期指 36,240</span></div><div class="bar-r"><span class="b" style="width:21.99%"></span><span class="bn mono">1,584</span></div></div><div class="row" title="履約 36,400　買權 21 口（12/11 1／12/16 20）　賣權 406 口（12/11 227／12/16 179）"><div class="bar-l"><span class="bn mono">21</span><span class="b" style="width:0.29%"></span></div><div class="k mono"><b>36,400</b><span class="fx" data-k="36400">期指 36,140</span></div><div class="bar-r"><span class="b" style="width:5.64%"></span><span class="bn mono">406</span></div></div><div class="row" title="履約 36,300　買權 29 口（12/11 0／12/16 29）　賣權 327 口（12/11 221／12/16 106）"><div class="bar-l"><span class="bn mono">29</span><span class="b" style="width:0.40%"></span></div><div class="k mono"><b>36,300</b><span class="fx" data-k="36300">期指 36,040</span></div><div class="bar-r"><span class="b" style="width:4.54%"></span><span class="bn mono">327</span></div></div><div class="row" title="履約 36,200　買權 11 口（12/11 0／12/16 11）　賣權 265 口（12/11 191／12/16 74）"><div class="bar-l"><span class="bn mono">11</span><span class="b" style="width:0.15%"></span></div><div class="k mono"><b>36,200</b><span class="fx" data-k="36200">期指 35,940</span></div><div class="bar-r"><span class="b" style="width:3.68%"></span><span class="bn mono">265</span></div></div><div class="row" title="履約 36,000　買權 58 口（12/11 0／12/16 58）　賣權 2,682 口（12/11 1,595／12/16 1,087）"><div class="bar-l"><span class="bn mono">58</span><span class="b" style="width:0.81%"></span></div><div class="k mono"><b>36,000</b><span class="fx" data-k="36000">期指 35,740</span></div><div class="bar-r"><span class="b" style="width:37.23%"></span><span class="bn mono">2,682</span></div></div><div class="row" title="履約 35,900　買權 7 口（12/11 0／12/16 7）　賣權 441 口（12/11 321／12/16 120）"><div class="bar-l"><span class="bn mono">7</span><span class="b" style="width:0.10%"></span></div><div class="k mono"><b>35,900</b><span class="fx" data-k="35900">期指 35,640</span></div><div class="bar-r"><span class="b" style="width:6.12%"></span><span class="bn mono">441</span></div></div><div class="row" title="履約 35,800　買權 26 口（12/11 1／12/16 25）　賣權 398 口（12/11 295／12/16 103）"><div class="bar-l"><span class="bn mono">26</span><span class="b" style="width:0.36%"></span></div><div class="k mono"><b>35,800</b><span class="fx" data-k="35800">期指 35,540</span></div><div class="bar-r"><span class="b" style="width:5.52%"></span><span class="bn mono">398</span></div></div><div class="row" title="履約 35,700　買權 22 口（12/11 0／12/16 22）　賣權 313 口（12/11 276／12/16 37）"><div class="bar-l"><span class="bn mono">22</span><span class="b" style="width:0.31%"></span></div><div class="k mono"><b>35,700</b><span class="fx" data-k="35700">期指 35,440</span></div><div class="bar-r"><span class="b" style="width:4.34%"></span><span class="bn mono">313</span></div></div><div class="row" title="履約 35,600　買權 1 口（12/11 0／12/16 1）　賣權 420 口（12/11 372／12/16 48）"><div class="bar-l"><span class="bn mono">1</span><span class="b" style="width:0.01%"></span></div><div class="k mono"><b>35,600</b><span class="fx" data-k="35600">期指 35,340</span></div><div class="bar-r"><span class="b" style="width:5.83%"></span><span class="bn mono">420</span></div></div><div class="row" title="履約 35,500　買權 9 口（12/11 0／12/16 9）　賣權 777 口（12/11 561／12/16 216）"><div class="bar-l"><span class="bn mono">9</span><span class="b" style="width:0.12%"></span></div><div class="k mono"><b>35,500</b><span class="fx" data-k="35500">期指 35,240</span></div><div class="bar-r"><span class="b" style="width:10.79%"></span><span class="bn mono">777</span></div></div><div class="row" title="履約 35,400　買權 4 口（12/11 1／12/16 3）　賣權 458 口（12/11 397／12/16 61）"><div class="bar-l"><span class="bn mono">4</span><span class="b" style="width:0.06%"></span></div><div class="k mono"><b>35,400</b><span class="fx" data-k="35400">期指 35,140</span></div><div class="bar-r"><span class="b" style="width:6.36%"></span><span class="bn mono">458</span></div></div><div class="row" title="履約 35,300　買權 1 口（12/11 0／12/16 1）　賣權 407 口（12/11 360／12/16 47）"><div class="bar-l"><span class="bn mono">1</span><span class="b" style="width:0.01%"></span></div><div class="k mono"><b>35,300</b><span class="fx" data-k="35300">期指 35,040</span></div><div class="bar-r"><span class="b" style="width:5.65%"></span><span class="bn mono">407</span></div></div><div class="row" title="履約 35,200　買權 8 口（12/11 1／12/16 7）　賣權 819 口（12/11 752／12/16 67）"><div class="bar-l"><span class="bn mono">8</span><span class="b" style="width:0.11%"></span></div><div class="k mono"><b>35,200</b><span class="fx" data-k="35200">期指 34,940</span></div><div class="bar-r"><span class="b" style="width:11.37%"></span><span class="bn mono">819</span></div></div><div class="row" title="履約 35,100　買權 1 口（12/11 0／12/16 1）　賣權 727 口（12/11 691／12/16 36）"><div class="bar-l"><span class="bn mono">1</span><span class="b" style="width:0.01%"></span></div><div class="k mono"><b>35,100</b><span class="fx" data-k="35100">期指 34,840</span></div><div class="bar-r"><span class="b" style="width:10.09%"></span><span class="bn mono">727</span></div></div><div class="row" title="履約 35,000　買權 73 口（12/11 0／12/16 73）　賣權 2,644 口（12/11 1,047／12/16 1,597）"><div class="bar-l"><span class="bn mono">73</span><span class="b" style="width:1.01%"></span></div><div class="k mono"><b>35,000</b><span class="fx" data-k="35000">期指 34,740</span></div><div class="bar-r"><span class="b" style="width:36.70%"></span><span class="bn mono">2,644</span></div></div></div>
+    <div class="basis">
+      <label for="bs">期現價差校準</label>
+      <input type="range" id="bs" min="-200" max="300" step="2" value="-260">
+      <output id="bsv" class="mono">-260</output>
+      <span style="flex-basis:100%; font-size:11.5px; color:var(--ink-3)">
+        牆長在履約價上（結算對加權指數），你下單的是期指。價差用的是即時（13:45）的 -260 點；盤中會跑，滑桿可以當場校準。
+        這是整張圖最大的誤差來源。</span>
+    </div>
+  </div>
+</section>
+
+
+<section>
+  <div class="sec-h"><h2>到期別拆解</h2><span class="n mono">新建 vs 存量・事實＋未檢定推論</span></div>
+  <p style="font-size:13px; color:var(--ink-3); margin:0 0 14px; max-width:64ch">
+    階梯把到期別合併成一根條，看不出哪些是今天才新建、哪些是放了好幾天的老部位。
+    這裡把最近到期別與最遠到期別分開。OI 與權利金是事實；「傾向誰在加」與損益兩平的意涵是推論。</p>
+  <div class="brks">
+  <div class="brk">
+    <h3>上方買權拆解　<span class="sub mono">現價上方 3% 內 OI 最厚的 1 檔</span></h3>
+    <div class="olg"><span><i class="o-old"></i>昨天就在的口數</span><span><i class="o-new"></i>今天新加的</span>
+      <span><i class="o-cut"></i>今天平倉掉的</span><span>OI＝收盤時還沒平倉的口數</span></div>
+    <table class="btb"><thead><tr><th>履約價</th><th class="obs-h">未平倉口數（OI）<span class="sub">每個到期別一根</span></th>
+      <th>12/11 權利金<span class="sub">昨天 → 今天（1 點＝50 元）</span></th><th>損益兩平<span class="sub">期指</span></th></tr></thead>
+      <tbody><tr><td><b class="mono">37,900</b><span class="sub mono fx" data-k="37900">期指 37,640</span><span class="btag">老存量</span></td><td class="obs"><div class="ob"><span class="ol mono">12/11</span><span class="otrack"><i class="o-old" style="width:99.9%"></i><i class="o-new" style="width:0.0%"></i></span><span class="ot">3,601 口，<b>今天新 1</b></span></div><div class="ob"><span class="ol mono">12/16</span><span class="otrack"><i class="o-old" style="width:100.0%"></i><i class="o-new" style="width:0.0%"></i></span><span class="ot">3,603 口，今天沒變</span></div></td><td class="mono"><div class="pm"><span class="mono">1,040 → <b>1,090</b> 點</span><span class="pbar"><i class="pup" style="width:5%"></i></span><span class="pw">漲 5%　一口 54,500 元</span></div></td><td class="mono">38,730</td></tr></tbody></table>
+    <p class="lean">12/11 這一段今天淨增 +1 口，權利金平均 +5%，價量方向不明顯，看不出是哪一方在加。</p>
+    <p class="bnote">損益兩平＝履約價 ＋ 12/11 結算價，換到期指口徑（+-260）。到期前期指撐不上這個價，新建的那方如果是賣方就是贏家；反過來穿過去時賣方要停損或避險（買期貨），理論上會讓走勢加速——本專案未回測。</p>
+  </div>
+  <div class="brk">
+    <h3>下方賣權拆解　<span class="sub mono">現價下方 3% 內 OI 最厚的 7 檔</span></h3>
+    <div class="olg"><span><i class="o-old"></i>昨天就在的口數</span><span><i class="o-new"></i>今天新加的</span>
+      <span><i class="o-cut"></i>今天平倉掉的</span><span>OI＝收盤時還沒平倉的口數</span></div>
+    <table class="btb"><thead><tr><th>履約價</th><th class="obs-h">未平倉口數（OI）<span class="sub">每個到期別一根</span></th>
+      <th>12/11 權利金<span class="sub">昨天 → 今天（1 點＝50 元）</span></th><th>損益兩平<span class="sub">期指</span></th></tr></thead>
+      <tbody><tr><td><b class="mono">36,800</b><span class="sub mono fx" data-k="36800">期指 36,540</span><span class="btag">今天新建</span><span class="btag">非整數關卡</span></td><td class="obs"><div class="ob"><span class="ol mono">12/11</span><span class="otrack"><i class="o-old" style="width:13.6%"></i><i class="o-new" style="width:30.0%"></i></span><span class="ot">695 口，<b>今天新 478</b></span></div><div class="ob"><span class="ol mono">12/16</span><span class="otrack"><i class="o-old" style="width:6.6%"></i><i class="o-new" style="width:10.4%"></i></span><span class="ot">272 口，<b>今天新 166</b></span></div></td><td class="mono"><div class="pm"><span class="mono">183 → <b>25</b> 點</span><span class="pbar"><i class="pdn" style="width:86%"></i></span><span class="pw">跌 86%　一口 1,250 元</span></div></td><td class="mono">36,515</td></tr><tr><td><b class="mono">36,600</b><span class="sub mono fx" data-k="36600">期指 36,340</span><span class="btag">今天新建</span><span class="btag">非整數關卡</span></td><td class="obs"><div class="ob"><span class="ol mono">12/11</span><span class="otrack"><i class="o-old" style="width:2.5%"></i><i class="o-new" style="width:21.4%"></i></span><span class="ot">382 口，<b>今天新 342</b></span></div><div class="ob"><span class="ol mono">12/16</span><span class="otrack"><i class="o-old" style="width:8.0%"></i><i class="o-new" style="width:2.1%"></i></span><span class="ot">160 口，<b>今天新 33</b></span></div></td><td class="mono"><div class="pm"><span class="mono">158 → <b>18</b> 點</span><span class="pbar"><i class="pdn" style="width:89%"></i></span><span class="pw">跌 89%　一口 900 元</span></div></td><td class="mono">36,322</td></tr><tr><td><b class="mono">36,500</b><span class="sub mono fx" data-k="36500">期指 36,240</span><span class="btag">老存量</span></td><td class="obs"><div class="ob"><span class="ol mono">12/11</span><span class="otrack"><i class="o-old" style="width:42.9%"></i><i class="o-new" style="width:20.8%"></i></span><span class="ot">1,016 口，<b>今天新 332</b></span></div><div class="ob"><span class="ol mono">12/16</span><span class="otrack"><i class="o-old" style="width:32.7%"></i><i class="o-new" style="width:2.9%"></i></span><span class="ot">568 口，<b>今天新 47</b></span></div></td><td class="mono"><div class="pm"><span class="mono">147 → <b>14.5</b> 點</span><span class="pbar"><i class="pdn" style="width:90%"></i></span><span class="pw">跌 90%　一口 725 元</span></div></td><td class="mono">36,226</td></tr><tr><td><b class="mono">36,400</b><span class="sub mono fx" data-k="36400">期指 36,140</span></td><td class="obs"><div class="ob"><span class="ol mono">12/11</span><span class="otrack"><i class="o-old" style="width:1.9%"></i><i class="o-new" style="width:12.3%"></i></span><span class="ot">227 口，<b>今天新 196</b></span></div><div class="ob"><span class="ol mono">12/16</span><span class="otrack"><i class="o-old" style="width:5.3%"></i><i class="o-new" style="width:5.9%"></i></span><span class="ot">179 口，<b>今天新 94</b></span></div></td><td class="mono"><div class="pm"><span class="mono">142 → <b>11</b> 點</span><span class="pbar"><i class="pdn" style="width:92%"></i></span><span class="pw">跌 92%　一口 550 元</span></div></td><td class="mono">36,129</td></tr><tr><td><b class="mono">36,000</b><span class="sub mono fx" data-k="36000">期指 35,740</span><span class="btag">今天新建</span></td><td class="obs"><div class="ob"><span class="ol mono">12/11</span><span class="otrack"><i class="o-old" style="width:24.6%"></i><i class="o-new" style="width:75.4%"></i></span><span class="ot">1,595 口，<b>今天新 1,202</b></span></div><div class="ob"><span class="ol mono">12/16</span><span class="otrack"><i class="o-old" style="width:54.5%"></i><i class="o-new" style="width:13.7%"></i></span><span class="ot">1,087 口，<b>今天新 218</b></span></div></td><td class="mono"><div class="pm"><span class="mono">114 → <b>4.9</b> 點</span><span class="pbar"><i class="pdn" style="width:96%"></i></span><span class="pw">跌 96%　一口 245 元</span></div></td><td class="mono">35,735</td></tr><tr><td><b class="mono">35,900</b><span class="sub mono fx" data-k="35900">期指 35,640</span><span class="btag">今天新建</span></td><td class="obs"><div class="ob"><span class="ol mono">12/11</span><span class="otrack"><i class="o-old" style="width:4.1%"></i><i class="o-new" style="width:16.1%"></i></span><span class="ot">321 口，<b>今天新 256</b></span></div><div class="ob"><span class="ol mono">12/16</span><span class="otrack"><i class="o-old" style="width:7.5%"></i><i class="o-new" style="width:0.0%"></i><i class="o-cut" style="width:1.0%"></i></span><span class="ot">120 口，今天平掉 16</span></div></td><td class="mono"><div class="pm"><span class="mono">102 → <b>3.8</b> 點</span><span class="pbar"><i class="pdn" style="width:96%"></i></span><span class="pw">跌 96%　一口 190 元</span></div></td><td class="mono">35,636</td></tr><tr><td><b class="mono">35,800</b><span class="sub mono fx" data-k="35800">期指 35,540</span><span class="btag">今天新建</span></td><td class="obs"><div class="ob"><span class="ol mono">12/11</span><span class="otrack"><i class="o-old" style="width:3.2%"></i><i class="o-new" style="width:15.3%"></i></span><span class="ot">295 口，<b>今天新 244</b></span></div><div class="ob"><span class="ol mono">12/16</span><span class="otrack"><i class="o-old" style="width:3.2%"></i><i class="o-new" style="width:3.3%"></i></span><span class="ot">103 口，<b>今天新 52</b></span></div></td><td class="mono"><div class="pm"><span class="mono">97 → <b>2.7</b> 點</span><span class="pbar"><i class="pdn" style="width:97%"></i></span><span class="pw">跌 97%　一口 135 元</span></div></td><td class="mono">35,537</td></tr></tbody></table>
+    <p class="lean">12/11 這一段今天淨增 <b>+3,050</b> 口，權利金卻平均 <b>-92%</b>——OI 增加＋價格大跌，<b>傾向是賣方新開倉</b>（賣賣權）。OI 分不出買賣方，價跌也含時間價值流失，這是推論不是事實。</p>
+    <p class="bnote">損益兩平＝履約價 － 12/11 結算價，換到期指口徑（+-260）。到期前期指跌不破這個價，新建的那方如果是賣方就是贏家；反過來穿過去時賣方要停損或避險（賣期貨），理論上會讓走勢加速——本專案未回測。</p>
+  </div></div>
+</section>
+
+<section>
+  <div class="sec-h"><h2>12/11 今天日盤的三個劇本</h2><span class="n mono">觸發價一律用實際成交過的價</span></div>
+  <p style="font-size:13.5px; color:var(--ink-3); margin-bottom:18px; max-width:62ch">
+    牆的撐壓預測力已經被本專案自己的回測否證過，所以下面<strong>沒有一個觸發價是從 OI 來的</strong>——
+    觸發用今天真的成交過的高低點，牆只用來決定目標放哪。</p>
+  <div class="plays"><div class="play "><div class="play-h"><h3>區間磨　37,650 – 39,433</h3><span class="tag">結構</span></div><p>夜盤整夜跑完的區間 37,650 – 39,433，1,783 點寬，現在 36,554 已經在箱子<strong>下方</strong>（低出 1,096 點）。上下緣都是整夜真的成交過的價。<strong>箱子已經破了，這個劇本先不要用</strong>——直接看下面兩個方向劇本，被突破的那一邊現在是第一個要守的位置。</p><dl class="rows"><dt>進場</dt><dd>開盤三十分鐘不破上下緣 → 靠近 <span class="mono">37,864</span> 找多、靠近 <span class="mono">39,219</span> 找空</dd><dt>停損</dt><dd>各 <span class="mono">270</span> 點；箱子只有 1,783 點，停損放寬就沒得做</dd><dt>目標</dt><dd>對邊，不貪，分批</dd><dt>失效</dt><dd>任一邊帶量突破且 15 分鐘站穩 → 切到下面兩個劇本</dd></dl></div><div class="play bear"><div class="play-h"><h3>續跌　跌破 37,650</h3><span class="tag">方向・次序在前</span></div><p>牆不會擋住，只是流動性集中處；下面通常是一排中等厚度，逐級找支撐而不是一瀉千里。</p><dl class="rows"><dt>進場</dt><dd>日盤跌破 <span class="mono">37,650</span> 且 5 分 K 收破（不是插一下）</dd><dt>停損</dt><dd>站回 <span class="mono">37,953</span></dd><dt>目標</dt><dd><span class="mono">37,240</span>（37,500 賣權 1,074 口） → <span class="mono">36,740</span>（37,000 賣權 3,345 口） → <span class="mono">36,540</span>（36,800 賣權 967 口）</dd><dt>失效</dt><dd>跌破後三十分鐘內拉回箱內 → 是假跌破</dd></dl></div><div class="play bull"><div class="play-h"><h3>反彈　站上 39,433</h3><span class="tag">方向</span></div><p>上方沒有夠厚的牆。另外 <span class="mono">37,500 – 38,930</span> 的跳空缺口懸在頭上。</p><dl class="rows"><dt>進場</dt><dd>站上 <span class="mono">39,433</span> 且不破回</dd><dt>停損</dt><dd>跌回 <span class="mono">39,130</span></dd><dt>目標</dt><dd></dd><dt>失效</dt><dd>在第一道厚牆附近出量收黑 K → 回區間劇本</dd></dl></div></div>
+</section>
+
+<section>
+  <div class="sec-h"><h2>這張圖裡哪些算數</h2><span class="n mono">憑據分層</span></div>
+  <div class="evid">
+    <div class="ev-c fact"><h3>事實</h3><ul>
+      <li>逐履約價 OI 分布與今日增減（期交所收盤檔）</li>
+      <li>夜盤整夜與前一日日盤的開高低收、成交量</li>
+      <li>期現價差 -260 點</li>
+      <li>三大法人期貨／選擇權未平倉口數</li>
+      <li>結算倒數：12/11 剩 0 個交易日、12/16 剩 3 個交易日</li>
+    </ul></div>
+    <div class="ev-c untested"><h3>未檢定</h3><ul>
+      <li>黃金切割與延伸位（34,828 → 42,587，延伸 127.2%／138.2%／161.8%）。唯一價值是它與 OI 完全獨立，
+          重合處代表不同的人用不同方法看到同一價位——很弱的獨立確認，不是證據</li>
+      <li>Max Pain：12/11 38,150（期指 37,890，距現價 +1,336，太遠不採計）；12/16 39,000（期指 38,740，距現價 +2,186，太遠不採計）</li>
+      <li>共振帶判定（|黃金切割位 − 牆| ≤ 60 點）</li>
+    </ul></div>
+    <div class="ev-c dead"><h3>已否證</h3><ul>
+      <li>三種牆（ΔOI／OI 存量／成交量）的撐壓預測力——本專案回測全數否證，
+          所以牆只當「流動性集中處／目標」，不當「會擋住」</li>
+      <li>綠牆（選擇權籌碼區）超額報酬</li>
+      <li>Skew 的方向預測力</li>
+      <li>發動候選三層合併的 alpha</li>
+    </ul></div>
+  </div>
+  <div class="warn"><h3>下單前要知道的事</h3><ul><li><strong>這張圖的 OI 是 12/10 收盤那一份，不是即時的。</strong>選擇權盤中 OI 不公開，今天日盤誰在加減倉要等今天收盤才知道——所以牆的位置在今天日盤中只會變薄變厚，不會憑空移動，但也不保證還在那裡。</li><li><strong>12/11 今天 13:30 結算。</strong>Gamma 最大的一天，價外買方歸零得最快，結算前的價格常被往 OI 最密的地方拉；要做方向請用期指。</li><li><strong>期現價差用的是即時（13:45）的 -260 點。</strong>牆長在加權指數上、你下單的是期指，這是整張圖最大的誤差來源。盤中價差會跑，頁面上的滑桿可以當場平移整張階梯。</li><li><strong>遠價外 12/10 當天冒出大 OI：</strong>12/11 39,500 買權 1,268 口（+1,083）、12/11 39,700 買權 2,532 口（+2,435）、12/11 39,800 買權 1,319 口（+1,228）。離現價 2,000 點以上，幾乎確定是價差單的一條腿，不要當成有人在那裡佈壓力。</li></ul></div>
+</section>
+
+<footer class="mono">
+  資料：期交所選擇權／期貨每日收盤行情、三大法人未平倉；期交所 MIS 即時報價；TWSE 每日成交統計。
+  劇本排序未經回測、不宣稱勝率，只用來決定哪個情境排第一。
+</footer>
+</div>
+<script>
+const bs=document.getElementById("bs"), bsv=document.getElementById("bsv");
+const nf=n=>n.toLocaleString("en-US");
+function applyBasis(){
+  const b=Number(bs.value);
+  bsv.textContent=(b>=0?"+":"")+b;
+  for(const s of document.querySelectorAll(".fx")) s.textContent="期指 "+nf(Number(s.dataset.k)+b);
+}
+bs.addEventListener("input", applyBasis);
+applyBasis();
+</script>
