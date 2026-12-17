@@ -1542,6 +1542,36 @@ def render_panel(rep):
                 f'<div class="basis">前七名依 {oi["date"]:%m/%d} 收盤未平倉金額（OI × 收盤價 × 50）排序；防守＝期貨點位、日盤收盤，一天一換。標「價內」的防守幾乎貼著期貨價，不當撐壓看。</div>')
     top7 = top7_html()
 
+    # ── 頁面上頭：C、P 各自「未平倉金額減少」前五名（2026-12-17 使用者要求）
+    # 減少金額＝ΔOI × 今日收盤 × 50（跟「未平倉金額」欄底下的小字同定義，只看口數減少，不含權利金漲跌）。
+    # 排名範圍是收盤檔裡全部履約價；前一日收盤檔抓不到就不顯示。
+    def drop5_html():
+        if not oi or not _prev:
+            return ""
+        def side(cp):
+            rows = []
+            for k in set(oi[cp]) | set(_prev[cp]):
+                d = oi[cp].get(k, 0) - _prev[cp].get(k, 0)
+                px = oi[cp + "X"].get(k) or _prev.get(cp + "X", {}).get(k)
+                if d < 0 and px:
+                    rows.append((int(d * px * 50), k, d))
+            rows.sort()
+            out = []
+            for i, (chg, k, d) in enumerate(rows[:5], 1):
+                itm = (k < rep["atm"]) if cp == "C" else (k > rep["atm"])
+                tag = '<span class="t7itm">價內</span>' if itm else ""
+                out.append(f'<tr><td class="t7i">{i}</td><td class="t7k">{k:,}{tag}</td>'
+                           f'<td>{d:+,}</td><td class="t7a">−{wan_tail(abs(chg))}</td></tr>')
+            if not out:
+                out = ['<tr><td colspan="4" style="text-align:center;color:var(--muted)">今日沒有減倉</td></tr>']
+            name = "CALL 買權" if cp == "C" else "PUT 賣權"
+            return (f'<div class="t7 t7-{cp.lower()}"><div class="t7h">{name}　未平倉金額減少前五名</div>'
+                    f'<table><thead><tr><th></th><th>履約價</th><th>ΔOI</th><th>減少金額</th></tr></thead>'
+                    f'<tbody>{"".join(out)}</tbody></table></div>')
+        return (f'<div class="top7">{side("C")}{side("P")}</div>'
+                f'<div class="basis">減少前五名＝{oi["date"]:%m/%d} 對前一交易日，減少金額＝ΔOI × 收盤價 × 50（只算口數減少，不含權利金漲跌）。</div>')
+    drop5 = drop5_html()
+
     trs = []
     crows_all = rep.get("crows_all", crows); prows_all = rep.get("prows_all", prows)
     for k in rep.get("all_strikes", rep["strikes"]):
@@ -1633,6 +1663,7 @@ def render_panel(rep):
     return f'''<section class="panel" data-panel="{tid}">
 <div class="sub sub-tab">{exp_txt}　·　{time_txt}　·　本到期別成交 {rep["vol"]:,} 口</div>
 {top7}
+{drop5}
 <div class="kpis">
   <div class="kpi call"><div class="l">CALL 成交量</div><div class="v">{c_vol:,}<small> 口</small></div></div>
   <div class="kpi put"><div class="l">PUT 成交量</div><div class="v">{p_vol:,}<small> 口</small></div></div>
