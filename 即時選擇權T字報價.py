@@ -1453,22 +1453,27 @@ def render_panel(rep):
                 d = oi[cp].get(k, 0) - _prev[cp].get(k, 0)
                 px = oi[cp + "X"].get(k) or _prev.get(cp + "X", {}).get(k)
                 if d < 0 and px:
-                    rows.append((int(d * px * 50), k, d))
+                    rows.append((int(d * px * 50), k, px))
             rows.sort()
             out = []
-            for i, (chg, k, d) in enumerate(rows[:5], 1):
+            for i, (chg, k, px) in enumerate(rows[:5], 1):
+                # 防守＝履約 ± 收盤權利金 ＋ 價差（同前七名卡）；2026-12-17 使用者要防守不要 ΔOI
+                if dbasis is not None:
+                    dtxt = f"{(k + px if cp == 'C' else k - px) + dbasis:,.0f}"
+                else:
+                    dtxt = "—"
                 itm = (k < rep["atm"]) if cp == "C" else (k > rep["atm"])
                 tag = '<span class="t7itm">價內</span>' if itm else ""
                 out.append(f'<tr><td class="t7i">{i}</td><td class="t7k">{k:,}{tag}</td>'
-                           f'<td>{d:+,}</td><td class="t7a">−{wan_tail(abs(chg))}</td></tr>')
+                           f'<td class="t7d">{dtxt}</td><td class="t7a">−{wan_tail(abs(chg))}</td></tr>')
             if not out:
                 out = ['<tr><td colspan="4" style="text-align:center;color:var(--muted)">今日沒有減倉</td></tr>']
             name = "CALL 買權" if cp == "C" else "PUT 賣權"
             return (f'<div class="t7 t7-{cp.lower()}"><div class="t7h">{name}　未平倉金額減少前五名</div>'
-                    f'<table><thead><tr><th></th><th>履約價</th><th>ΔOI</th><th>減少金額</th></tr></thead>'
+                    f'<table><thead><tr><th></th><th>履約價</th><th>防守</th><th>減少金額</th></tr></thead>'
                     f'<tbody>{"".join(out)}</tbody></table></div>')
         return (f'<div class="top7">{side("C")}{side("P")}</div>'
-                f'<div class="basis">減少前五名＝{oi["date"]:%m/%d} 對前一交易日，減少金額＝ΔOI × 收盤價 × 50（只算口數減少，不含權利金漲跌）。</div>')
+                f'<div class="basis">減少前五名＝{oi["date"]:%m/%d} 對前一交易日，減少金額＝ΔOI × 收盤價 × 50（只算口數減少，不含權利金漲跌）；防守＝期貨點位、日盤收盤。</div>')
     drop5 = drop5_html()
 
     trs = []
