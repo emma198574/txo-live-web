@@ -92,15 +92,28 @@ def _num(v):
 def fetch_mis_options(mkt):
     """回傳 MIS QuoteList；夜盤/非交易皆可取（非交易時為最後成交價）。"""
     ref = MIS_OPT_NIGHT if mkt == "1" else MIS_OPT_DAY
-    r = requests.post(
-        MIS_QUOTE_URL,
-        json={"MarketType": mkt, "SymbolType": "O", "KindID": "1", "CID": "TXO",
-              "ExpireMonth": "", "RowSize": "全部", "PageNo": "", "SortColumn": "", "AscDesc": "A"},
-        headers={"Content-Type": "application/json;charset=UTF-8",
-                 "Accept": "application/json, text/plain, */*",
-                 "Referer": ref, "User-Agent": UA},
-        timeout=15,
-    )
+    # MIS 前面的 Cloudflare 會時好時壞回 HTTP 520 或卡住不回（2026-12-21 開盤實測 5 次只成功 1 次），
+    # 一次失敗就整頁掛掉，所以 5xx／逾時／斷線都重試；單次逾時 8 秒，總共最多約 35 秒，塞得進 Vercel 60 秒上限。
+    截止 = time.time() + 25
+    while True:
+        try:
+            r = requests.post(
+                MIS_QUOTE_URL,
+                json={"MarketType": mkt, "SymbolType": "O", "KindID": "1", "CID": "TXO",
+                      "ExpireMonth": "", "RowSize": "全部", "PageNo": "", "SortColumn": "", "AscDesc": "A"},
+                headers={"Content-Type": "application/json;charset=UTF-8",
+                         "Accept": "application/json, text/plain, */*",
+                         "Referer": ref, "User-Agent": UA},
+                timeout=(4, 8),
+            )
+            if r.status_code < 500:
+                break
+            錯 = requests.HTTPError(f"{r.status_code} Server Error for url: {MIS_QUOTE_URL}")
+        except requests.RequestException as e:
+            錯 = e
+        if time.time() > 截止:
+            raise 錯
+        time.sleep(0.5)
     r.raise_for_status()
     return r.json().get("RtData", {}).get("QuoteList", [])
 
