@@ -1129,6 +1129,8 @@ def build_page(radius=1500):
 # 那些規則現在已經有本機 Python 與 App 前端兩份要同步，再多一份必然走針。
 # 卡片只給事實：現值、日內最強最弱、紅綠棒根數；要判讀就點右上角進 App。
 DUOKONG_URL = "https://duokong.emma198574.workers.dev"
+# 頁首的盤中多空空間卡：2026-12-23 使用者要求先移除；要加回改成 True 即可
+SHOW_DUOKONG = False
 
 
 def render_duokong():
@@ -2223,7 +2225,7 @@ tfoot .sumrow td{{position:sticky;bottom:0;background:var(--panel);border-top:2p
 <div class="wrap" data-gen="{page["now"]}" data-epoch="{page["epoch"]}">
 <h1>台指選擇權即時 T 字報價<small style="font-size:12px;font-weight:600;color:#c99a1e;margin-left:8px">新版試用</small><a href="/" style="font-size:12px;font-weight:500;margin-left:10px;color:var(--muted)">回舊版</a></h1>
 <div class="sub"><span class="dot"></span>{sess_txt}　·　標的 {page["under"]:,.0f}（{page["usrc"]}）　·　產生 {page["now"]}　·　<span id="age">—</span></div>
-{render_duokong()}
+{render_duokong() if SHOW_DUOKONG else ""}
 <div class="tabs">
   {tabs_html}
 </div>
@@ -2289,7 +2291,7 @@ tfoot .sumrow td{{position:sticky;bottom:0;background:var(--panel);border-top:2p
   <b>限制</b>：OI 為期交所盤後公布，盤中沿用前一日；成交金額只知道成交，不知道那一口是新倉還是平倉，
   所以「築牆」是傾向推論而非事實。此表為 TAIFEX MIS 約每 5 秒的準即時報價，非逐筆。
 </div>
-</div>''' + TAB_JS + SCROLL_JS + DELTA_JS + DUOKONG_JS + f'<!-- oi-diag: {" | ".join(_OI_CACHE.get("diag", []))} -->'
+</div>''' + TAB_JS + SCROLL_JS + DELTA_JS + (DUOKONG_JS if SHOW_DUOKONG else "") + f'<!-- oi-diag: {" | ".join(_OI_CACHE.get("diag", []))} -->'
 
 
 # ── 6. ntfy 推播 ─────────────────────────────────────────────────────────────
